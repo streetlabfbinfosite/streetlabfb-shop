@@ -1,3 +1,4 @@
+const V_ASSET = require('../lib/asset-version');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
@@ -110,7 +111,7 @@ router.get('/', (req, res) => {
   if (!paypal.isConfigured()) checklist.push({ href: '/admin/settings/payments', text: 'Connect PayPal' });
   else if (paypal.creds().mode !== 'live' && !paypal.isMock()) checklist.push({ href: '/admin/settings/payments', text: 'PayPal is in Sandbox (test) mode – switch to Live to take real payments' });
   if (!data.settings.taxReviewed) checklist.push({ href: '/admin/settings/tax', text: 'Review sales tax' });
-  render(req, res, { title: 'Dashboard', active: 'dashboard', body: V.dashboard({ s: data.settings, st, checklist }), scripts: '<script src="/static/chart.js"></script>' });
+  render(req, res, { title: 'Dashboard', active: 'dashboard', body: V.dashboard({ s: data.settings, st, checklist }), scripts: `<script src="/static/chart.js?v=${V_ASSET}"></script>` });
 });
 
 // ---- orders ----
@@ -184,11 +185,11 @@ const sorted = () => db.get().products.slice().sort((a, b) => a.position - b.pos
 router.get('/products', (req, res) => render(req, res, { title: 'Products', active: 'products', body: V.productsList({ products: sorted() }) }));
 router.get('/products/new', (req, res) => {
   const p = { name: '', slug: '', price: 0, description: '', images: [], groups: [], variants: [{ id: uid(8), name: '', price: null, stock: null }], status: 'active', featured: true };
-  render(req, res, { title: 'Add product', active: 'products', body: V.productForm({ p, isNew: true }), scripts: '<script src="/static/product-editor.js"></script>' });
+  render(req, res, { title: 'Add product', active: 'products', body: V.productForm({ p, isNew: true }), scripts: `<script src="/static/product-editor.js?v=${V_ASSET}"></script>` });
 });
 router.get('/products/:id', (req, res, next) => {
   const p = db.get().products.find((x) => x.id === req.params.id); if (!p) return next();
-  render(req, res, { title: p.name, active: 'products', body: V.productForm({ p, isNew: false }), scripts: '<script src="/static/product-editor.js"></script>' });
+  render(req, res, { title: p.name, active: 'products', body: V.productForm({ p, isNew: false }), scripts: `<script src="/static/product-editor.js?v=${V_ASSET}"></script>` });
 });
 
 function applyProduct(p, body, files) {

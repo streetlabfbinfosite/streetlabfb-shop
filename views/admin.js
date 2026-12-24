@@ -1,3 +1,4 @@
+const V_ASSET = require('../lib/asset-version');
 // Admin pages, styled after the Big Cartel admin (cream background, rounded cards, purple accents).
 
 const { esc, money, centsToInput, fmtDateTime, fmtDayLong, stripHtml } = require('../lib/util');
@@ -31,7 +32,7 @@ function layout({ title, active, body, s, unread = 0, flash, sub = '', scripts =
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wdth,wght@62..125,700..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/admin.css">
+<link rel="stylesheet" href="/static/admin.css?v=${V_ASSET}">
 </head><body>
 <button class="admin-menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')"><span></span></button>
 <aside class="admin-nav">
@@ -53,7 +54,7 @@ function layout({ title, active, body, s, unread = 0, flash, sub = '', scripts =
   ${flash ? `<div class="flash ${flash.type || 'ok'}">${esc(flash.text)}</div>` : ''}
   ${body}
 </main>
-<script src="/static/admin.js"></script>
+<script src="/static/admin.js?v=${V_ASSET}"></script>
 ${scripts}
 </body></html>`;
 }
@@ -63,7 +64,7 @@ function authPage({ s, mode, error }) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${setup ? 'Set up' : 'Log in'} · ${esc(s.storeName)}</title><meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wdth,wght@62..125,700..900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/admin.css"></head>
+<link rel="stylesheet" href="/static/admin.css?v=${V_ASSET}"></head>
 <body class="auth"><form class="auth-card card" method="post">
   <h1 class="shop-title">${esc(s.storeName)}</h1>
   <p class="muted">${setup ? 'Create the password you’ll use to log in to your shop admin.' : 'Log in to your shop admin.'}</p>

@@ -1,3 +1,4 @@
+const V_ASSET = require('../lib/asset-version');
 // Storefront pages. Layout, spacing, colors and fonts follow the Big Cartel "Neat" theme
 // your shop uses: black scrolling announcement bar, left sidebar, 3-column product grid.
 
@@ -37,7 +38,7 @@ ${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,500,700|Work+Sans:400,500,600,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/store.css">
+<link rel="stylesheet" href="/static/store.css?v=${V_ASSET}">
 ${s.logo ? `<link rel="icon" href="${esc(s.logo)}">` : ''}
 ${extraHead}
 </head>
@@ -85,7 +86,7 @@ ${ann}
   </main>
 </div>
 <div class="sidebar-overlay"></div>
-<script src="/static/store.js"></script>
+<script src="/static/store.js?v=${V_ASSET}"></script>
 ${extraScripts}
 </body>
 </html>`;
@@ -231,7 +232,7 @@ function checkoutPage(s, { clientId, configured, mock }) {
         <p class="secure-note">Payments are processed securely by PayPal. You can pay with your PayPal balance, Venmo, or any debit or credit card.</p>
       </aside>
     </div>`,
-    extraScripts: `${sdk}<script>window.CHECKOUT=${JSON.stringify({ configured, mock })};</script><script src="/static/checkout.js"></script>`
+    extraScripts: `${sdk}<script>window.CHECKOUT=${JSON.stringify({ configured, mock })};</script><script src="/static/checkout.js?v=${V_ASSET}"></script>`
   });
 }
 
