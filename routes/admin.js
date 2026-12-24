@@ -9,6 +9,7 @@ const paypal = require('../lib/paypal');
 const { UPLOAD_DIR } = require('../lib/images');
 const { toCents, uid, fmtDateTime, centsToStr } = require('../lib/util');
 const { US_STATES } = require('../lib/pricing');
+const { cleanOptionImages } = require('../lib/option-images');
 
 const router = express.Router();
 
@@ -30,7 +31,7 @@ const upload = multer({
     destination: UPLOAD_DIR,
     filename: (req, file, cb) => cb(null, uid(12) + (path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, '') || '.jpg'))
   }),
-  limits: { fileSize: 10 * 1024 * 1024, files: 12 },
+  limits: { fileSize: 10 * 1024 * 1024, files: 40 },
   fileFilter: (req, file, cb) => cb(null, /^image\/(png|jpe?g|webp|gif)$/.test(file.mimetype))
 });
 
@@ -203,7 +204,9 @@ function applyProduct(p, body, files) {
   if (oldSlug && oldSlug !== p.slug) data.redirects[oldSlug] = p.slug;
   let imgs = [];
   try { imgs = JSON.parse(body.imagesJson || '[]').filter((s) => typeof s === 'string'); } catch {}
-  p.images = [...imgs, ...(files || []).map((f) => '/uploads/' + f.filename)].slice(0, 20);
+  files = files || [];
+  const gallery = files.filter((f) => f.fieldname === 'photos');
+  p.images = [...imgs, ...gallery.map((f) => '/uploads/' + f.filename)].slice(0, 20);
   let groups = [], variants = [];
   try { groups = JSON.parse(body.groupsJson || '[]'); } catch {}
   try { variants = JSON.parse(body.variantsJson || '[]'); } catch {}
@@ -218,8 +221,26 @@ function applyProduct(p, body, files) {
     const stock = sent.stock === '' || sent.stock === null || sent.stock === undefined ? null : Math.max(0, parseInt(sent.stock, 10) || 0);
     return { ...v, price: price === p.price ? null : price, stock };
   });
+  // photos for option values (e.g. one per brick color)
+  let optImgs = {};
+  try { optImgs = JSON.parse(body.optionImagesJson || '{}') || {}; } catch {}
+  for (const f of files) {
+    const m = /^optimg:([^:]*):([^:]*)$/.exec(f.fieldname);
+    if (!m) continue;
+    let g, v;
+    try { g = decodeURIComponent(m[1]); v = decodeURIComponent(m[2]); } catch { continue; }
+    optImgs[g] = optImgs[g] || {};
+    optImgs[g][v] = '/uploads/' + f.filename;
+  }
+  for (const g of Object.keys(optImgs)) {
+    for (const v of Object.keys(optImgs[g] || {})) {
+      const u = optImgs[g][v];
+      if (typeof u !== 'string' || !/^\/(uploads|static)\/[\w./-]+$/.test(u)) delete optImgs[g][v];
+    }
+  }
+  p.optionImages = cleanOptionImages(p.groups, optImgs);
 }
-router.post('/products/new', upload.array('photos', 12), (req, res) => {
+router.post('/products/new', upload.any(), (req, res) => {
   const data = db.get();
   const p = { id: uid(10), variants: [], images: [], views: 0, position: -1, createdAt: new Date().toISOString() };
   applyProduct(p, req.body, req.files);
@@ -228,7 +249,7 @@ router.post('/products/new', upload.array('photos', 12), (req, res) => {
   data.products.push(p);
   db.save(); flash(req, 'Product added.'); res.redirect('/admin/products/' + p.id);
 });
-router.post('/products/:id', upload.array('photos', 12), (req, res, next) => {
+router.post('/products/:id', upload.any(), (req, res, next) => {
   const p = db.get().products.find((x) => x.id === req.params.id); if (!p) return next();
   applyProduct(p, req.body, req.files);
   db.save(); flash(req, 'Saved.'); res.redirect('/admin/products/' + p.id);

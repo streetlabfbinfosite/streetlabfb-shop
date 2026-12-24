@@ -220,6 +220,16 @@ dl.sum .neg { color: var(--red); }
 .chip button { border: 0; background: none; cursor: pointer; color: #4b2a85; font-size: 13px; }
 .chips input { border: 0 !important; flex: 1; min-width: 140px; padding: 4px !important; outline: none !important; }
 .variants { margin-top: 16px; }
+.vphotos-label { font-size: 13.5px; font-weight: 600; margin: 14px 0 8px; }
+.vphotos-label small { font-weight: 400; color: var(--muted); }
+.vphotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+.vphoto { border: 1px solid var(--line); border-radius: 12px; padding: 8px; background: #fcfcf9; display: flex; flex-direction: column; gap: 6px; }
+.vphoto img, .vphoto-empty { width: 100%; height: 84px; object-fit: contain; background: #fff; border-radius: 8px; }
+.vphoto-empty { display: grid; place-items: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--line2); }
+.vphoto-name { font-size: 13px; font-weight: 600; }
+.vphoto-name small { font-weight: 400; color: var(--purple); }
+.vphoto-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.btn.sm { padding: 5px 10px; font-size: 12.5px; }
 .variants td { padding: 8px 10px; }
 .variants input { width: 110px; border: 1px solid var(--line2); border-radius: 8px; padding: 6px 8px; font: inherit; text-align: right; }
 

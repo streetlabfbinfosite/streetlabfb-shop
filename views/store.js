@@ -140,17 +140,29 @@ function productPage(s, p) {
   const thumbs = p.images.length > 1
     ? `<div class="product-thumbs">${p.images.map((src, i) => `<button type="button" class="product-thumb${i ? '' : ' active'}" data-src="${esc(src)}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>`
     : '';
+  // Color photos: one small picture per option value that has its own photo.
+  const optionImages = p.optionImages || {};
+  const colorGroupIndex = p.groups.findIndex((g) => optionImages[g.name] && g.values.some((v) => optionImages[g.name][v]));
+  const colorGroup = p.groups[colorGroupIndex];
+  const colorThumbs = colorGroup
+    ? `<div class="color-thumbs" role="group" aria-label="${esc(colorGroup.name)}">${colorGroup.values.filter((v) => optionImages[colorGroup.name][v]).map((v) => `
+        <button type="button" class="color-thumb" data-group="${colorGroupIndex}" data-value="${esc(v)}" title="${esc(v)}" aria-label="${esc(colorGroup.name)}: ${esc(v)}">
+          <img src="${esc(optionImages[colorGroup.name][v])}" alt="" loading="lazy"><span>${esc(v.replace(/\s*bricks?$/i, ''))}</span>
+        </button>`).join('')}</div>`
+    : '';
+  const mainImage = p.images[0] || (colorGroup ? optionImages[colorGroup.name][colorGroup.values.find((v) => optionImages[colorGroup.name][v])] : '');
   let button;
   if (soldOut) button = '<button class="button add-to-cart" disabled>Sold out</button>';
   else if (coming) button = '<button class="button add-to-cart" disabled>Coming soon</button>';
   else button = '<button class="button add-to-cart" type="submit">Add to cart</button>';
 
   return layout(s, {
-    page: 'product', title: p.name, description: stripHtml(p.description).slice(0, 300), image: p.images[0],
+    page: 'product', title: p.name, description: stripHtml(p.description).slice(0, 300), image: mainImage,
     body: `
     <div class="product-container">
       <div class="product-images">
-        <div class="product-image-main">${p.images[0] ? `<img id="main-image" src="${esc(p.images[0])}" alt="${esc(p.name)}">` : ''}</div>
+        <div class="product-image-main">${mainImage ? `<img id="main-image" src="${esc(mainImage)}" alt="${esc(p.name)}">` : ''}</div>
+        ${colorThumbs}
         ${thumbs}
       </div>
       <div class="product-details">
@@ -165,7 +177,7 @@ function productPage(s, p) {
         <div class="product-description">${p.description}</div>
       </div>
     </div>
-    <script>window.PRODUCT=${JSON.stringify({ id: p.id, name: p.name, groups: p.groups.length, variants }).replace(/</g, '\\u003c')};</script>`
+    <script>window.PRODUCT=${JSON.stringify({ id: p.id, name: p.name, groups: p.groups.length, groupNames: p.groups.map((g) => g.name), optionImages, mainImage, variants }).replace(/</g, '\\u003c')};</script>`
   });
 }
 

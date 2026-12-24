@@ -275,6 +275,7 @@ function productForm({ p, isNew }) {
         <div id="variants-wrap"></div>
         <input type="hidden" name="groupsJson" id="groups-json" value="${esc(JSON.stringify(p.groups))}">
         <input type="hidden" name="variantsJson" id="variants-json" value="${esc(JSON.stringify(p.variants))}">
+        <input type="hidden" name="optionImagesJson" id="option-images-json" value="${esc(JSON.stringify(p.optionImages || {}))}">
       </section>
     </div>
     <div>

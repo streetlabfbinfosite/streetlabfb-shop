@@ -8,6 +8,7 @@ const db = require('./lib/db');
 const images = require('./lib/images');
 
 db.load();
+require('./lib/migrations').runMigrations();
 
 // Session secret: from env, or generated once and kept in the data folder.
 function sessionSecret() {
@@ -28,7 +29,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 app.use('/uploads', express.static(images.UPLOAD_DIR, { maxAge: '30d' }));
 app.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nDisallow: /admin\nDisallow: /checkout\nDisallow: /api\n'));
 

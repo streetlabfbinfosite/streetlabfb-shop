@@ -65,3 +65,9 @@ Everything (products, orders, settings) is in `DATA_DIR/db.json`, photos in `DAT
 ## Sales tax note
 
 The shop adds sales tax at checkout using the rates you enter. It does not file or pay the tax for you. Check your state's tax agency for the right rates and where you need to collect.
+
+## Color photos for options
+
+Each option value can have its own photo (Products → edit → Options → "Photo for each option").
+When a customer picks that option, the main product photo switches to it, and the cart shows it too.
+The brick color photos (Red, Blue, Lime, Purple, Black) live in `public/variants/`.

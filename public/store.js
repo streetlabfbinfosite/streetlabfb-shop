@@ -66,10 +66,45 @@
       var name = vals.join(' / ');
       return P.variants.find(function (v) { return v.name === name; }) || null;
     }
+    // Swap the big photo to match the chosen color (or any option with its own photo).
+    var mainImg = document.getElementById('main-image');
+    var OI = P.optionImages || {};
+    (function preload() {
+      Object.keys(OI).forEach(function (g) { Object.keys(OI[g]).forEach(function (v) { var i = new Image(); i.src = OI[g][v]; }); });
+    })();
+    function showPhoto(src) {
+      if (!mainImg || !src || mainImg.getAttribute('src') === src) return;
+      mainImg.style.opacity = '0.35';
+      var tmp = new Image();
+      tmp.onload = tmp.onerror = function () { mainImg.src = src; mainImg.style.opacity = '1'; };
+      tmp.src = src;
+    }
+    function syncPhoto() {
+      var src = null;
+      selects.forEach(function (s, i) {
+        var g = (P.groupNames || [])[i];
+        if (!src && s.value && OI[g] && OI[g][s.value]) src = OI[g][s.value];
+      });
+      if (src) showPhoto(src);
+      document.querySelectorAll('.color-thumb').forEach(function (b) {
+        var s = selects[+b.dataset.group];
+        b.classList.toggle('active', !!s && s.value === b.dataset.value);
+      });
+      document.querySelectorAll('.product-thumb').forEach(function (x) { x.classList.toggle('active', !src && x.dataset.src === (mainImg && mainImg.getAttribute('src'))); });
+    }
+    document.querySelectorAll('.color-thumb').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var s = selects[+b.dataset.group];
+        if (!s) return;
+        s.value = b.dataset.value;
+        s.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
     selects.forEach(function (s) {
       s.addEventListener('change', function () {
         s.parentNode.classList.remove('invalid');
         err.classList.remove('show');
+        syncPhoto();
         var v = chosen();
         if (v) {
           priceEl.textContent = money(v.price);
@@ -98,7 +133,7 @@
     });
     document.querySelectorAll('.product-thumb').forEach(function (t) {
       t.addEventListener('click', function () {
-        document.getElementById('main-image').src = t.dataset.src;
+        showPhoto(t.dataset.src);
         document.querySelectorAll('.product-thumb').forEach(function (x) { x.classList.remove('active'); });
         t.classList.add('active');
       });
