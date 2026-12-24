@@ -70,4 +70,4 @@ The shop adds sales tax at checkout using the rates you enter. It does not file 
 
 Each option value can have its own photo (Products → edit → Options → "Photo for each option").
 When a customer picks that option, the main product photo switches to it, and the cart shows it too.
-The brick color photos (Red, Blue, Lime, Purple, Black) live in `public/variants/`.
+The brick color photos (Red, Lime, Purple, Black) live in `public/variants/`.
