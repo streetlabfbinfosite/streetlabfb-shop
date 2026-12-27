@@ -34,7 +34,6 @@
         <form class="slfb-chat-form" autocomplete="on">
           <div class="slfb-chat-who">
             <input name="name" type="text" placeholder="Your name (optional)" maxlength="80" autocomplete="name">
-            <input name="email" type="email" placeholder="Email, so we can reply if you leave (optional)" maxlength="200" autocomplete="email">
             <input name="website" type="text" tabindex="-1" autocomplete="off" class="slfb-chat-hp" aria-hidden="true">
           </div>
           <div class="slfb-chat-compose">
@@ -51,10 +50,15 @@
 
   let root, panel, body, form, dot, statusEl, errEl;
   function setStatus(online) { statusEl.innerHTML = online ? '<i class="on"></i>Online now' : 'We usually reply within a few hours'; }
+  const AUTO = 'Thanks for your message! Someone will respond shortly. If you’d like, you can also leave your email on our <a href="/contact">contact page</a> so we can get back to you.';
+  function bubble(m) { return `<div class="slfb-msg ${m.from === 'admin' ? 'admin' : 'me'}"><div class="slfb-bubble">${linkify(m.text)}</div><span class="slfb-time">${time(m.at)}</span></div>`; }
   function render(scroll = true) {
-    const greet = cfg.greeting ? `<div class="slfb-msg admin"><div class="slfb-bubble">${linkify(cfg.greeting)}</div></div>` : '';
-    body.innerHTML = greet + msgs.map((m) => `<div class="slfb-msg ${m.from === 'admin' ? 'admin' : 'me'}"><div class="slfb-bubble">${linkify(m.text)}</div><span class="slfb-time">${time(m.at)}</span></div>`).join('')
-      + (state && msgs.length && !msgs.some((m) => m.from === 'admin') ? `<p class="slfb-chat-note">Thanks! We got your message and will reply here soon${state.email ? ', or by email' : ''}.</p>` : '');
+    let html = cfg.greeting ? `<div class="slfb-msg admin"><div class="slfb-bubble">${linkify(cfg.greeting)}</div></div>` : '';
+    msgs.forEach((m, i) => {
+      html += bubble(m);
+      if (i === 0 && m.from !== 'admin') html += `<div class="slfb-msg admin"><div class="slfb-bubble">${AUTO}</div></div>`;
+    });
+    body.innerHTML = html;
     if (scroll) body.scrollTop = body.scrollHeight;
     form.querySelector('.slfb-chat-who').hidden = !!state;
   }
@@ -90,8 +94,8 @@
     try {
       let r;
       if (!state) {
-        r = await api('/api/chat/start', { name: form.elements.name.value, email: form.elements.email.value, website: form.elements.website.value, text, page: location.pathname });
-        store({ id: r.id, token: r.token, email: !!form.elements.email.value.trim() });
+        r = await api('/api/chat/start', { name: form.elements.name.value, website: form.elements.website.value, text, page: location.pathname });
+        store({ id: r.id, token: r.token });
       } else {
         r = await api('/api/chat/send', { id: state.id, token: state.token, text, after: lastId });
       }
