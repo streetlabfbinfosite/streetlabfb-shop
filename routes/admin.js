@@ -52,7 +52,7 @@ function render(req, res, opts) {
   const data = db.get();
   const f = req.session.flash; req.session.flash = null;
   res.set('Cache-Control', 'no-store');
-  res.send(V.layout({ s: data.settings, unread: data.messages.filter((m) => !m.read).length, flash: f, ...opts }));
+  res.send(V.layout({ s: data.settings, unread: data.messages.filter((m) => !m.read).length + require('../lib/chat').unreadCount(), flash: f, ...opts }));
 }
 
 // ---- auth ----
@@ -98,9 +98,48 @@ router.post('/login', form, async (req, res) => {
 router.post('/logout', (req, res) => { req.session = null; res.redirect('/admin/login'); });
 
 router.use((req, res, next) => {
-  if (req.session.admin) return next();
+  if (req.session.admin) { require('../lib/chat').ownerActive(); return next(); }
   if (req.method === 'GET') req.session.returnTo = req.originalUrl;
   res.redirect('/admin/login');
+});
+
+// ---- live chats ----
+const chat = require('../lib/chat');
+router.get('/chats', (req, res) => {
+  const data = db.get();
+  render(req, res, { title: 'Chats', active: 'messages', body: V.chatsList({ list: chat.list(), tz: data.settings.timezone, cs: chat.settings(), pushCount: require('../lib/push').count(), counts: { messages: data.messages.filter((m) => !m.read).length, chats: chat.unreadCount() } }) });
+});
+router.post('/chats/settings', form, (req, res) => {
+  const cs = chat.settings();
+  cs.enabled = req.body.enabled === '1';
+  cs.greeting = String(req.body.greeting || '').trim().slice(0, 300);
+  db.save();
+  flash(req, cs.enabled ? 'Saved. The chat bubble is on.' : 'Saved. The chat bubble is off.');
+  res.redirect('/admin/chats');
+});
+router.get('/chats/:id', (req, res, next) => {
+  const c = chat.find(req.params.id);
+  if (!c) { flash(req, 'That chat was deleted.', 'err'); return res.redirect('/admin/chats'); }
+  if (c.unread) { c.unread = 0; db.save(); }
+  render(req, res, { title: `Chat · ${c.name || 'Visitor'}`, active: 'messages', body: V.chatThread({ c, tz: db.get().settings.timezone }), scripts: `<script src="/static/admin-chat.js?v=${V_ASSET}"></script>` });
+});
+router.get('/chats/:id/poll', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const c = chat.find(req.params.id);
+  if (!c) return res.status(404).json({ error: 'gone' });
+  if (c.unread) { c.unread = 0; db.save(); }
+  res.json({ messages: chat.messagesAfter(c, String(req.query.after || '')) });
+});
+router.post('/chats/:id/send', express.json({ limit: '20kb' }), (req, res) => {
+  const c = chat.find(req.params.id);
+  if (!c) return res.status(404).json({ error: 'This chat was deleted.' });
+  try { chat.addOwnerMessage(c, req.body.text); res.json({ messages: chat.messagesAfter(c, String(req.body.after || '')) }); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+});
+router.post('/chats/:id/delete', (req, res) => {
+  chat.remove(req.params.id);
+  flash(req, 'Chat deleted.');
+  res.redirect('/admin/chats');
 });
 
 // ---- order notifications (phone) ----
@@ -333,7 +372,7 @@ router.post('/discounts/:id/delete', (req, res) => {
 router.get('/messages', (req, res) => {
   const data = db.get();
   const list = data.messages.slice();
-  const html = V.messages({ list, tz: data.settings.timezone });
+  const html = V.messages({ list, tz: data.settings.timezone, counts: { messages: data.messages.filter((m) => !m.read).length, chats: chat.unreadCount() } });
   render(req, res, { title: 'Messages', active: 'messages', body: html, scripts: '<script>markRead()</script>' });
 });
 router.post('/messages/:id/read', (req, res) => { const m = db.get().messages.find((x) => x.id === req.params.id); if (m) { m.read = true; db.save(); } res.json({ ok: true }); });

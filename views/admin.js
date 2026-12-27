@@ -346,8 +346,11 @@ function discountForm({ d, isNew }) {
 }
 
 // ---------- Messages ----------
-function messages({ list, tz }) {
-  return `<div class="page-head"><h1>Messages</h1></div>
+function msgTabs(active, counts = {}) {
+  return `<div class="tabs msg-tabs"><a class="tab${active === 'messages' ? ' active' : ''}" href="/admin/messages">Messages${counts.messages ? ` <small>${counts.messages}</small>` : ''}</a><a class="tab${active === 'chats' ? ' active' : ''}" href="/admin/chats">Chats${counts.chats ? ` <small>${counts.chats}</small>` : ''}</a></div>`;
+}
+function messages({ list, tz, counts }) {
+  return `<div class="page-head"><h1>Messages</h1>${msgTabs('messages', counts)}</div>
   ${list.length ? list.map((m) => `<details class="card msg${m.read ? '' : ' unread'}" data-id="${m.id}">
     <summary><strong>${esc(m.name)}</strong> <span class="muted">— ${esc(m.subject || '(no subject)')}</span><span class="muted right">${fmtDateTime(m.createdAt, tz)}</span></summary>
     <p class="muted"><a href="mailto:${esc(m.email)}?subject=${encodeURIComponent('Re: ' + (m.subject || ''))}">${esc(m.email)}</a></p>
@@ -355,6 +358,43 @@ function messages({ list, tz }) {
     <div class="actions"><a class="btn primary" href="mailto:${esc(m.email)}?subject=${encodeURIComponent('Re: ' + (m.subject || ''))}">Reply by email</a>
     <form method="post" action="/admin/messages/${m.id}/delete"><button class="btn danger-link">Delete</button></form></div>
   </details>`).join('') : '<div class="card empty">No messages yet. Messages sent from your Contact page show up here.</div>'}`;
+}
+
+// ---------- Chats ----------
+function chatPreview(c) { const m = c.messages[c.messages.length - 1]; return m ? (m.from === 'admin' ? 'You: ' : '') + m.text : ''; }
+function chatsList({ list, tz, counts, cs, pushCount }) {
+  return `<div class="page-head"><h1>Messages</h1>${msgTabs('chats', counts)}</div>
+  ${pushCount ? '' : `<div class="card warn-card">Turn on <a href="/admin/notifications">Notifications</a> to get a ping on your phone for every new chat.</div>`}
+  <div class="chat-list">
+  ${list.length ? list.map((c) => `<a class="card chat-row${c.unread ? ' unread' : ''}" href="/admin/chats/${c.id}">
+    <div class="chat-avatar">${esc((c.name || '?').trim().charAt(0).toUpperCase() || '?')}</div>
+    <div class="chat-main"><div class="chat-top"><strong>${esc(c.name || 'Visitor')}</strong>${c.email ? `<span class="muted"> · ${esc(c.email)}</span>` : ''}<span class="muted right">${fmtDateTime(c.updatedAt, tz)}</span></div>
+    <div class="chat-prev">${c.unread ? `<b class="badge">${c.unread}</b>` : ''}${esc(chatPreview(c).slice(0, 140))}</div></div>
+  </a>`).join('') : '<div class="card empty">No chats yet. When someone uses the chat bubble on your shop, the conversation shows up here and your phone gets a notification.</div>'}
+  </div>
+  <section class="card chat-settings">
+    <h2>Chat on your shop</h2>
+    <form method="post" action="/admin/chats/settings" class="stack">
+      <label class="check"><input type="checkbox" name="enabled" value="1"${cs.enabled !== false ? ' checked' : ''}> Show the chat bubble on my shop</label>
+      <label>Welcome message<textarea name="greeting" rows="2" maxlength="300">${esc(cs.greeting || '')}</textarea></label>
+      <div><button class="btn primary">Save</button></div>
+    </form>
+  </section>`;
+}
+function chatThread({ c, tz }) {
+  const who = c.name || 'Visitor';
+  return `<div class="page-head"><div><a class="back" href="/admin/chats">← Chats</a><h1>${esc(who)}</h1>
+    <p class="muted">${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a> · ` : ''}Started ${fmtDateTime(c.createdAt, tz)}${c.page ? ` on <a href="${esc(c.page)}" target="_blank">${esc(c.page)}</a>` : ''}</p></div>
+    <form method="post" action="/admin/chats/${c.id}/delete" onsubmit="return confirm('Delete this chat? This can’t be undone.')"><button class="btn danger-link">Delete chat</button></form></div>
+  <section class="card chat-thread">
+    <div class="chat-msgs" id="chat-msgs"></div>
+    <form class="chat-reply" id="chat-reply">
+      <textarea name="text" rows="2" placeholder="Reply to ${esc(who)}…" maxlength="2000" required></textarea>
+      <button class="btn primary" type="submit">Send</button>
+    </form>
+    <p class="muted small">They see your reply in the chat on your shop while they’re there, or the next time they come back on the same device.${c.email ? ' They left an email too, so you can also email them.' : ''}</p>
+  </section>
+  <script>window.CHAT=${JSON.stringify({ id: c.id, messages: c.messages, name: who }).replace(/</g, '\\u003c')};</script>`;
 }
 
 // ---------- Settings ----------
@@ -483,4 +523,4 @@ function notifications({ s, count, publicKey, hasIcon }) {
 <script src="/static/notifications.js?v=${V_ASSET}"></script>`;
 }
 
-module.exports = { notifications, layout, authPage, dashboard, ordersList, orderDetail, productsList, productForm, discountsList, discountForm, messages, settings, SETTINGS_TABS };
+module.exports = { chatsList, chatThread, notifications, layout, authPage, dashboard, ordersList, orderDetail, productsList, productForm, discountsList, discountForm, messages, settings, SETTINGS_TABS };

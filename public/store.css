@@ -233,3 +233,44 @@ body:not(.has-announcement) .wrapper { min-height: 100vh; }
   .footer { padding-top: 64px; }
 }
 @media (max-width: 420px) { .product-list { grid-template-columns: 1fr 1fr; } .prod-thumb-info { padding-top: 12px; } }
+
+/* ---------- live chat bubble ---------- */
+.slfb-chat { position: fixed; right: 20px; bottom: 20px; z-index: 9000; font-family: var(--body-font); }
+.slfb-chat-btn { width: 58px; height: 58px; border-radius: 50%; border: 0; background: #000; color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.28); position: relative; transition: transform .15s ease; }
+.slfb-chat-btn:hover { transform: scale(1.06); }
+.slfb-chat-dot { position: absolute; top: 3px; right: 3px; width: 14px; height: 14px; border-radius: 50%; background: #e3243b; border: 2px solid #fff; }
+.slfb-chat-panel { position: absolute; right: 0; bottom: 72px; width: 360px; height: 520px; max-height: calc(100vh - 110px); background: #fff; border-radius: 16px; box-shadow: 0 12px 40px rgba(0,0,0,.25); display: flex; flex-direction: column; overflow: hidden; }
+.slfb-chat-panel[hidden] { display: none; }
+.slfb-chat-head { background: #000; color: #fff; padding: 14px 14px 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+.slfb-chat-brand { display: flex; align-items: center; gap: 10px; }
+.slfb-chat-brand img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #000; border: 1px solid rgba(255,255,255,.25); }
+.slfb-chat-brand b { display: block; font-size: 15px; line-height: 1.2; }
+.slfb-chat-status { display: block; font-size: 12px; opacity: .8; line-height: 1.3; }
+.slfb-chat-status i.on { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #2ecc71; margin-right: 6px; vertical-align: 1px; }
+.slfb-chat-close { background: none; border: 0; color: #fff; cursor: pointer; padding: 4px; display: grid; place-items: center; opacity: .85; }
+.slfb-chat-body { flex: 1; overflow-y: auto; padding: 16px 14px; background: #f5f5f5; display: flex; flex-direction: column; gap: 8px; }
+.slfb-msg { display: flex; flex-direction: column; max-width: 82%; }
+.slfb-msg.me { align-self: flex-end; align-items: flex-end; }
+.slfb-msg.admin { align-self: flex-start; align-items: flex-start; }
+.slfb-bubble { padding: 9px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.4; word-wrap: break-word; overflow-wrap: anywhere; }
+.slfb-msg.me .slfb-bubble { background: var(--button-bg); color: #fff; border-bottom-right-radius: 4px; }
+.slfb-msg.me .slfb-bubble a { color: #fff; text-decoration: underline; }
+.slfb-msg.admin .slfb-bubble { background: #fff; color: #000; border: 1px solid #e4e4e4; border-bottom-left-radius: 4px; }
+.slfb-time { font-size: 11px; color: #888; margin: 2px 4px 0; }
+.slfb-chat-note { font-size: 12.5px; color: #666; text-align: center; margin: 6px 8px 0; }
+.slfb-chat-form { border-top: 1px solid #e6e6e6; padding: 10px; background: #fff; }
+.slfb-chat-who { display: grid; gap: 6px; margin-bottom: 8px; }
+.slfb-chat-who[hidden] { display: none; }
+.slfb-chat-who input, .slfb-chat-compose textarea { width: 100%; box-sizing: border-box; border: 1px solid #d6d6d6; border-radius: 10px; padding: 9px 11px; font: 14px var(--body-font); background: #fff; color: #000; }
+.slfb-chat-hp { position: absolute !important; left: -9999px !important; width: 1px !important; height: 1px !important; }
+.slfb-chat-compose { display: flex; gap: 8px; align-items: flex-end; }
+.slfb-chat-compose textarea { resize: none; max-height: 110px; line-height: 1.35; font-size: 16px; }
+.slfb-chat-compose button { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; background: var(--button-bg); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.slfb-chat-compose button:hover { background: var(--button-bg-hover); }
+.slfb-chat-err { color: #b70303; font-size: 13px; margin: 6px 2px 0; }
+@media (max-width: 520px) {
+  .slfb-chat { right: 14px; bottom: 14px; }
+  .slfb-chat.is-open { left: 0; right: 0; bottom: 0; }
+  .slfb-chat.is-open .slfb-chat-btn { display: none; }
+  .slfb-chat-panel { position: fixed; inset: 0; width: auto; height: auto; max-height: none; border-radius: 0; bottom: 0; }
+}

@@ -76,6 +76,46 @@ router.post('/contact', express.urlencoded({ extended: false, limit: '20kb' }), 
   res.redirect('/contact?sent=1');
 });
 
+// ---- live chat ----
+const chat = require('../lib/chat');
+const push = require('../lib/push');
+function chatPush(c, text) {
+  const who = c.name || 'Someone';
+  push.sendAll({ title: `💬 ${who} sent a chat`, body: text.slice(0, 160), url: `/admin/chats/${c.id}`, tag: 'chat-' + c.id })
+    .catch((e) => console.error('Chat notification failed:', e.message));
+}
+router.get('/api/chat/config', (req, res) => {
+  const s = db.get().settings, cs = chat.settings();
+  res.set('Cache-Control', 'no-store').json({ enabled: cs.enabled !== false, greeting: cs.greeting || '', online: chat.ownerOnline(), storeName: s.storeName, logo: '/app-icon.png' });
+});
+router.post('/api/chat/start', express.json({ limit: '10kb' }), (req, res) => {
+  if (chat.settings().enabled === false) return res.status(403).json({ error: 'Chat is turned off right now.' });
+  if (req.body.website) return res.json({ id: 'x', token: 'x', messages: [] }); // spam trap
+  try {
+    const c = chat.start({ ...req.body, ip: req.ip });
+    chatPush(c, c.messages[0].text);
+    res.json({ token: c.token, ...chat.publicView(c) });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+router.post('/api/chat/send', express.json({ limit: '10kb' }), (req, res) => {
+  const c = chat.findForVisitor(req.body.id, req.body.token);
+  if (!c) return res.status(404).json({ error: 'gone' });
+  try {
+    const m = chat.addVisitorMessage(c, req.body.text, req.ip);
+    chatPush(c, m.text);
+    res.json(chat.publicView(c, req.body.after));
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+router.get('/api/chat/poll', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const c = chat.findForVisitor(req.query.id, req.query.token);
+  if (!c) return res.status(404).json({ error: 'gone' });
+  if (chat.limited('poll:' + req.ip, 120, 60 * 1000)) return res.status(429).json({ error: 'slow down' });
+  const unread = c.visitorUnread || 0;
+  if (req.query.seen === '1' && unread) { c.visitorUnread = 0; db.save(); }
+  res.json({ ...chat.publicView(c, req.query.after), unread });
+});
+
 // ---- JSON API ----
 router.post('/api/quote', express.json({ limit: '50kb' }), (req, res) => {
   const { items, state, country, discountCode } = req.body || {};

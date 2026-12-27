@@ -87,6 +87,7 @@ ${ann}
 </div>
 <div class="sidebar-overlay"></div>
 <script src="/static/store.js?v=${V_ASSET}"></script>
+<script src="/static/chat.js?v=${V_ASSET}" defer></script>
 ${extraScripts}
 </body>
 </html>`;
