@@ -151,6 +151,7 @@ router.post('/api/paypal/capture', express.json({ limit: '10kb' }), async (req, 
     delete data.pending[id];
     db.save();
     res.json({ token: order.token });
+    require('../lib/push').notifyOrder(order); // ping your phone
   } catch (e) {
     console.error(e.message, e.paypal ? JSON.stringify(e.paypal) : '');
     const declined = e.paypal?.details?.some((d) => d.issue === 'INSTRUMENT_DECLINED');

@@ -31,6 +31,35 @@ app.use((req, res, next) => {
 
 app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: 0 }));
 app.use('/uploads', express.static(images.UPLOAD_DIR, { maxAge: '30d' }));
+// Home Screen app for the admin (order notifications on your phone)
+app.get('/sw.js', (req, res) => {
+  res.set({ 'Content-Type': 'application/javascript', 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' });
+  res.sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
+app.get('/app-icon.png', (req, res) => {
+  const f = path.join(images.UPLOAD_DIR, 'app-icon.png');
+  res.set('Cache-Control', 'no-cache');
+  if (fs.existsSync(f)) return res.type('png').sendFile(f);
+  const logo = db.get().settings.logo;
+  if (logo) return res.redirect(logo);
+  res.status(404).end();
+});
+app.get('/manifest.webmanifest', (req, res) => {
+  const s = db.get().settings;
+  res.type('application/manifest+json').set('Cache-Control', 'no-cache').send(JSON.stringify({
+    name: `${s.storeName} Admin`,
+    short_name: s.storeName,
+    start_url: '/admin',
+    scope: '/',
+    display: 'standalone',
+    background_color: '#000000',
+    theme_color: '#000000',
+    icons: [
+      { src: '/app-icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/app-icon.png', sizes: '192x192', type: 'image/png', purpose: 'any' }
+    ]
+  }));
+});
 app.get('/robots.txt', (req, res) => res.type('text').send('User-agent: *\nDisallow: /admin\nDisallow: /checkout\nDisallow: /api\n'));
 
 app.use('/admin', cookieSession({

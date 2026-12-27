@@ -9,6 +9,7 @@ const I = {
   orders: '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/>',
   tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
   discount: '<circle cx="12" cy="12" r="9"/><path d="m9 15 6-6"/><circle cx="9.5" cy="9.5" r=".5"/><circle cx="14.5" cy="14.5" r=".5"/>',
+  bell: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   eye: '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -30,6 +31,12 @@ function layout({ title, active, body, s, unread = 0, flash, sub = '', scripts =
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} · ${esc(s.storeName)} Admin</title>
 <meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/app-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="${esc(s.storeName)}">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Archivo:wdth,wght@62..125,700..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/admin.css?v=${V_ASSET}">
@@ -42,6 +49,7 @@ function layout({ title, active, body, s, unread = 0, flash, sub = '', scripts =
     ${nav('/admin/products', 'products', 'Products', 'tag')}
     ${nav('/admin/discounts', 'discounts', 'Discounts', 'discount')}
     ${nav('/admin/messages', 'messages', 'Messages', 'mail', unread ? `<b class="badge">${unread}</b>` : '')}
+    ${nav('/admin/notifications', 'notifications', 'Notifications', 'bell')}
     <a href="/admin/settings/general" class="nav-link${settingsOpen ? ' active' : ''}">${icon('gear')}<span>Settings</span>${icon('chev', 'ico chev' + (settingsOpen ? ' open' : ''))}</a>
     ${settingsOpen ? `<div class="subnav">${SETTINGS_TABS.map(([k, l]) => `<a href="/admin/settings/${k}" class="${sub === k ? 'active' : ''}">${l}</a>`).join('')}</div>` : ''}
     <a href="/" target="_blank" class="nav-link">${icon('eye')}<span>View your shop</span>${icon('out', 'ico ext')}</a>
@@ -447,4 +455,32 @@ function settings({ tab, s, pp }) {
   return `<div class="page-head"><h1>${title}</h1></div>${body}`;
 }
 
-module.exports = { layout, authPage, dashboard, ordersList, orderDetail, productsList, productForm, discountsList, discountForm, messages, settings, SETTINGS_TABS };
+
+function notifications({ s, count, publicKey, hasIcon }) {
+  return `<div class="page-head"><h1>Order notifications</h1></div>
+<section class="card">
+  <h2>Get a notification on your iPhone when someone orders</h2>
+  <p class="muted">The notification shows your store logo, the order total and what was bought. Tap it to open the order.</p>
+  <div class="np-status" id="np-status">Checking this device…</div>
+  <ol class="np-steps" id="np-steps">
+    <li><b>Open this page in Safari</b> on your iPhone (log in to your admin there).</li>
+    <li>Tap the <b>Share</b> button, then <b>Add to Home Screen</b>, then <b>Add</b>. You’ll get a ${esc(s.storeName)} app icon with your logo.</li>
+    <li><b>Open the new ${esc(s.storeName)} icon</b> from your Home Screen, log in, and come back to this Notifications page.</li>
+    <li>Tap <b>Turn on notifications</b> below and choose <b>Allow</b>.</li>
+  </ol>
+  <div class="np-actions">
+    <button class="btn primary" id="np-enable" type="button">Turn on notifications</button>
+    <button class="btn ghost" id="np-test" type="button">Send a test notification</button>
+  </div>
+  <p class="muted small" id="np-count">${count} device${count === 1 ? '' : 's'} set up for notifications.</p>
+</section>
+<section class="card">
+  <h2>App icon</h2>
+  <p class="muted">Made from your store logo. It’s the icon on your Home Screen and in the notifications.</p>
+  <div class="np-icon-row"><img id="np-icon" src="/app-icon.png?t=${Date.now()}" alt="App icon" width="96" height="96"><button class="btn ghost" id="np-remake" type="button">Remake from my logo</button></div>
+</section>
+<script>window.NP = ${JSON.stringify({ publicKey, hasIcon, logo: s.logo || '' }).replace(/</g, '\\u003c')};</script>
+<script src="/static/notifications.js?v=${V_ASSET}"></script>`;
+}
+
+module.exports = { notifications, layout, authPage, dashboard, ordersList, orderDetail, productsList, productForm, discountsList, discountForm, messages, settings, SETTINGS_TABS };

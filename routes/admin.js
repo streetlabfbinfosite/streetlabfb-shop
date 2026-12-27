@@ -103,6 +103,29 @@ router.use((req, res, next) => {
   res.redirect('/admin/login');
 });
 
+// ---- order notifications (phone) ----
+const push = require('../lib/push');
+const fs = require('fs');
+router.get('/notifications', (req, res) => {
+  render(req, res, { title: 'Notifications', active: 'notifications', body: V.notifications({ s: db.get().settings, count: push.count(), publicKey: push.keys().publicKey, hasIcon: fs.existsSync(path.join(UPLOAD_DIR, 'app-icon.png')) }) });
+});
+router.post('/notifications/subscribe', express.json({ limit: '10kb' }), (req, res) => {
+  try { res.json({ ok: true, count: push.addSub(req.body, req.get('user-agent')) }); }
+  catch (e) { res.status(400).json({ error: 'That device couldn’t be set up.' }); }
+});
+router.post('/notifications/test', express.json({ limit: '1kb' }), async (req, res) => {
+  const r = await push.sendAll({ title: `${db.get().settings.storeName}: notifications are on ✅`, body: 'You’ll get one like this for every new order.', url: '/admin/orders', tag: 'test' });
+  res.json(r);
+});
+router.post('/notifications/icon', express.json({ limit: '3mb' }), (req, res) => {
+  const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(String(req.body.png || ''));
+  if (!m) return res.status(400).json({ error: 'Not a PNG' });
+  const buf = Buffer.from(m[1], 'base64');
+  if (buf.length > 2 * 1024 * 1024 || buf.slice(0, 8).toString('hex') !== '89504e470d0a1a0a') return res.status(400).json({ error: 'Not a PNG' });
+  fs.writeFileSync(path.join(UPLOAD_DIR, 'app-icon.png'), buf);
+  res.json({ ok: true });
+});
+
 // ---- dashboard ----
 router.get('/', (req, res) => {
   const data = db.get();

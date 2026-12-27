@@ -262,3 +262,13 @@ body.auth { display: grid; place-items: center; min-height: 100vh; padding: 20px
   .admin-main { margin: 0; padding: 0; }
   .card { border: 0; padding: 8px 0; }
 }
+
+/* order notifications page */
+.np-status { padding: 12px 14px; border-radius: 10px; background: #f3f1ea; margin: 14px 0; font-weight: 600; }
+.np-status.ok { background: #e7f6ec; color: #17673a; }
+.np-status.warn { background: #fff5e0; color: #7a5300; }
+.np-steps { margin: 0 0 16px 20px; line-height: 1.6; }
+.np-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.np-icon-row { display: flex; align-items: center; gap: 16px; }
+.np-icon-row img { border-radius: 22px; background: #000; }
+.small { font-size: 13px; }
