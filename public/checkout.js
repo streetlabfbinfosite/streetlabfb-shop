@@ -16,6 +16,28 @@
     Object.keys(saved).forEach(function (k) { if (form.elements[k]) form.elements[k].value = saved[k]; });
   } catch (e) {}
 
+  // country switch: US states <-> Canadian provinces, ZIP <-> postal code
+  var REGIONS = (C && C.regions) || {};
+  function setCountry(c, keepState) {
+    var sel = form.elements.state, list = REGIONS[c] || REGIONS.US || {};
+    var cur = keepState || sel.value;
+    sel.innerHTML = '<option value="">Select</option>' + Object.keys(list).map(function (k) {
+      return '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + S.esc(list[k]) + '</option>';
+    }).join('');
+    document.getElementById('state-label').textContent = c === 'CA' ? 'Province' : 'State';
+    document.getElementById('zip-label').textContent = c === 'CA' ? 'Postal code' : 'ZIP';
+    form.elements.zip.setAttribute('inputmode', c === 'CA' ? 'text' : 'numeric');
+    form.elements.zip.setAttribute('autocapitalize', 'characters');
+  }
+  function zipOk(c, z) { return c === 'CA' ? /^[A-Za-z]\d[A-Za-z] ?\d[A-Za-z]\d$/.test(z) : /^\d{5}(-\d{4})?$/.test(z); }
+  (function () {
+    var savedState = form.elements.state.value;
+    try { savedState = JSON.parse(localStorage.getItem('slfb_addr') || '{}').state || savedState; } catch (e) {}
+    if (!REGIONS[form.elements.country.value]) form.elements.country.value = 'US';
+    setCountry(form.elements.country.value, savedState);
+  })();
+  form.elements.country.addEventListener('change', function () { setCountry(form.elements.country.value, ''); form.elements.zip.classList.remove('invalid'); refresh(); });
+
   function data() {
     var d = {};
     ['email', 'name', 'address1', 'address2', 'city', 'state', 'zip', 'country', 'note'].forEach(function (k) { d[k] = (form.elements[k].value || '').trim(); });
@@ -25,7 +47,7 @@
   function validate() {
     var ok = true, d = data();
     ['email', 'name', 'address1', 'city', 'state', 'zip'].forEach(function (k) {
-      var bad = !d[k] || (k === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d[k])) || (k === 'zip' && !/^\d{5}(-\d{4})?$/.test(d[k]));
+      var bad = !d[k] || (k === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d[k])) || (k === 'zip' && !zipOk(d.country, d[k]));
       form.elements[k].classList.toggle('invalid', bad);
       if (bad) ok = false;
     });
@@ -55,7 +77,7 @@
       var rows = '<dt>Subtotal</dt><dd>' + S.money(q.subtotal) + '</dd>';
       if (q.discountApplied) rows += '<dt>Discount (' + S.esc(q.discountApplied) + ')</dt><dd>−' + S.money(q.discount) + '</dd>';
       rows += '<dt>Shipping</dt><dd>' + (q.shipping ? S.money(q.shipping) : 'FREE') + '</dd>';
-      rows += '<dt>Sales tax' + (q.taxRate ? ' (' + q.taxRate + '%)' : '') + '</dt><dd>' + (d.state || q.tax ? S.money(q.tax) : '—') + '</dd>';
+      if (d.country !== 'CA' || q.tax) rows += '<dt>Sales tax' + (q.taxRate ? ' (' + q.taxRate + '%)' : '') + '</dt><dd>' + (d.state || q.tax ? S.money(q.tax) : '—') + '</dd>';
       rows += '<dt class="grand">Total</dt><dd class="grand">' + S.money(q.total) + '</dd>';
       totalsEl.innerHTML = rows;
       var problems = q.problems.filter(function (p) { return p.indexOf('discount') === -1 || discount; });

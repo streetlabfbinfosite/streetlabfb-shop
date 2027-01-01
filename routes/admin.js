@@ -421,6 +421,8 @@ router.post('/settings/shipping', form, (req, res) => {
   s.shipping.mode = ['free', 'flat', 'per_item'].includes(b.mode) ? b.mode : 'free';
   s.shipping.flatRate = toCents(b.flatRate);
   s.shipping.freeOver = toCents(b.freeOver);
+  s.shipping.countries = b.shipCA === '1' ? ['US', 'CA'] : ['US'];
+  s.shipping.countryRates = Object.assign({}, s.shipping.countryRates, { CA: toCents(b.rateCA) });
   db.save(); flash(req, 'Shipping saved.'); res.redirect('/admin/settings/shipping');
 });
 function savePayPal(b) {

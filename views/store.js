@@ -3,7 +3,7 @@ const V_ASSET = require('../lib/asset-version');
 // your shop uses: black scrolling announcement bar, left sidebar, 3-column product grid.
 
 const { esc, money, stripHtml } = require('../lib/util');
-const { US_STATES } = require('../lib/pricing');
+const { US_STATES, CA_PROVINCES, COUNTRY_NAMES } = require('../lib/pricing');
 
 const ICON_CART = '<svg class="cart-icon" aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" viewBox="0.66 0 31.23 28"><path d="M25.37 28c1.93 0 3.5-1.57 3.5-3.5 0-.99-.41-1.89-1.08-2.52.13-.1.2-.18.2-.22V20.12H11.14l-.51-2.62h17.08c.62 0 1.15-.43 1.28-1.03C30.92 7.82 31.89 3.5 31.89 3.5H7.89L7.41 0H.66v2.62h4.39l3.8 19.46a3.48 3.48 0 0 0-.97 2.42c0 1.93 1.57 3.5 3.5 3.5s3.5-1.57 3.5-3.5c0-.52-.21-1.3-.47-1.75h7.94c-.26.45-.47 1.23-.47 1.75 0 1.93 1.57 3.5 3.5 3.5zm1.28-13.12H10.12L8.4 6.12h20.16l-1.9 8.76zM11.37 25.81c-.72 0-1.31-.59-1.31-1.31s.59-1.31 1.31-1.31 1.31.59 1.31 1.31-.59 1.31-1.31 1.31zm14 0c-.72 0-1.31-.59-1.31-1.31s.59-1.31 1.31-1.31 1.31.59 1.31 1.31-.59 1.31-1.31 1.31z"/></svg>';
 const ICON_CLOSE = '<svg aria-hidden="true" fill="currentColor" class="close-icon" viewBox="0 0 14.1 14.1"><path d="M14.1 1.1l-1.1-1.1-6 6-5.9-6-1.1 1.1 6 5.9-6 6 1.1 1.1 5.9-6 6 6 1.1-1.1-6-6z"/></svg>';
@@ -191,6 +191,11 @@ function cartPage(s) {
   });
 }
 
+function shipCountries(s) {
+  const list = (s.shipping && Array.isArray(s.shipping.countries) && s.shipping.countries.length) ? s.shipping.countries : ['US'];
+  return list.map((c) => `<option value="${c}">${esc(COUNTRY_NAMES[c] || c)}</option>`).join('');
+}
+
 function stateOptions(sel) {
   return Object.entries(US_STATES).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v}</option>`).join('');
 }
@@ -207,15 +212,15 @@ function checkoutPage(s, { clientId, configured, mock }) {
         <h2 class="section-title">Contact</h2>
         <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" required></label>
         <h2 class="section-title">Shipping address</h2>
+        <label class="field"><span>Country</span><select name="country" autocomplete="country" required>${shipCountries(s)}</select></label>
         <label class="field"><span>Full name</span><input name="name" autocomplete="name" required></label>
         <label class="field"><span>Address</span><input name="address1" autocomplete="address-line1" required></label>
         <label class="field"><span>Apartment, suite, etc. (optional)</span><input name="address2" autocomplete="address-line2"></label>
         <div class="field-row">
           <label class="field"><span>City</span><input name="city" autocomplete="address-level2" required></label>
-          <label class="field"><span>State</span><select name="state" autocomplete="address-level1" required><option value="">Select</option>${stateOptions('')}</select></label>
-          <label class="field"><span>ZIP</span><input name="zip" autocomplete="postal-code" inputmode="numeric" required></label>
+          <label class="field"><span id="state-label">State</span><select name="state" autocomplete="address-level1" required><option value="">Select</option>${stateOptions('')}</select></label>
+          <label class="field"><span id="zip-label">ZIP</span><input name="zip" autocomplete="postal-code" inputmode="numeric" required></label>
         </div>
-        <input type="hidden" name="country" value="US">
         <label class="field"><span>Note for the seller (optional)</span><textarea name="note" rows="3" maxlength="1000"></textarea></label>
       </form>
       <aside class="checkout-summary">
@@ -233,7 +238,7 @@ function checkoutPage(s, { clientId, configured, mock }) {
         <p class="secure-note">Payments are processed securely by PayPal. You can pay with your PayPal balance, Venmo, or any debit or credit card.</p>
       </aside>
     </div>`,
-    extraScripts: `${sdk}<script>window.CHECKOUT=${JSON.stringify({ configured, mock })};</script><script src="/static/checkout.js?v=${V_ASSET}"></script>`
+    extraScripts: `${sdk}<script>window.CHECKOUT=${JSON.stringify({ configured, mock, regions: { US: US_STATES, CA: CA_PROVINCES } })};</script><script src="/static/checkout.js?v=${V_ASSET}"></script>`
   });
 }
 
@@ -251,7 +256,7 @@ function thanksPage(s, o) {
         ${o.tax ? `<tr class="sum"><td colspan="2">Sales tax</td><td>${money(o.tax)}</td></tr>` : ''}
         <tr class="sum total"><td colspan="2">Total</td><td>${money(o.total)}</td></tr>
       </table>
-      <p>Shipping to:<br>${esc(o.shipName)}<br>${esc(o.address1)}${o.address2 ? '<br>' + esc(o.address2) : ''}<br>${esc(o.city)}, ${esc(o.state)} ${esc(o.zip)}</p>
+      <p>Shipping to:<br>${esc(o.shipName)}<br>${esc(o.address1)}${o.address2 ? '<br>' + esc(o.address2) : ''}<br>${esc(o.city)}, ${esc(o.state)} ${esc(o.zip)}${o.country && o.country !== 'US' ? '<br>' + esc(COUNTRY_NAMES[o.country] || o.country) : ''}</p>
       <p><a class="button" href="/products">Keep shopping</a></p>
     </div>
     <script>try{localStorage.removeItem('slfb_cart');localStorage.removeItem('slfb_discount')}catch(e){}</script>`

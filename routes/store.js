@@ -124,14 +124,18 @@ router.post('/api/quote', express.json({ limit: '50kb' }), (req, res) => {
 
 function cleanCustomer(c = {}) {
   const s = (v, n) => String(v || '').trim().slice(0, n);
-  return { email: s(c.email, 200), name: s(c.name, 200), address1: s(c.address1, 300), address2: s(c.address2, 300), city: s(c.city, 120), state: s(c.state, 2).toUpperCase(), zip: s(c.zip, 10), country: 'US', note: s(c.note, 1000) };
+  return { email: s(c.email, 200), name: s(c.name, 200), address1: s(c.address1, 300), address2: s(c.address2, 300), city: s(c.city, 120), state: s(c.state, 2).toUpperCase(), zip: s(c.zip, 10).toUpperCase(), country: c.country === 'CA' ? 'CA' : 'US', note: s(c.note, 1000) };
 }
 
 router.post('/api/paypal/create-order', express.json({ limit: '50kb' }), async (req, res) => {
   try {
     if (!paypal.isConfigured()) return res.status(400).json({ error: 'Payments are not set up yet.' });
     const cust = cleanCustomer(req.body.customer);
-    if (!cust.email || !cust.name || !cust.address1 || !cust.city || !cust.state || !/^\d{5}(-\d{4})?$/.test(cust.zip)) {
+    const { US_STATES, CA_PROVINCES } = require('../lib/pricing');
+    const okRegion = cust.country === 'CA' ? !!CA_PROVINCES[cust.state] : !!US_STATES[cust.state];
+    const okZip = cust.country === 'CA' ? /^[A-Z]\d[A-Z] ?\d[A-Z]\d$/.test(cust.zip) : /^\d{5}(-\d{4})?$/.test(cust.zip);
+    if (cust.country === 'CA' && okZip && !cust.zip.includes(' ')) cust.zip = cust.zip.slice(0, 3) + ' ' + cust.zip.slice(3);
+    if (!cust.email || !cust.name || !cust.address1 || !cust.city || !okRegion || !okZip) {
       return res.status(400).json({ error: 'Please complete your shipping details.' });
     }
     const items = Array.isArray(req.body.items) ? req.body.items.slice(0, 50) : [];

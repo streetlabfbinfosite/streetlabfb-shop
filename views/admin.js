@@ -450,7 +450,7 @@ function settings({ tab, s, pp }) {
     const sh = s.shipping;
     body = `<form method="post" class="card narrow" id="ship-form">
       <h2>Shipping</h2>
-      <p class="muted">Orders ship to US addresses.</p>
+      <p class="muted">United States rates:</p>
       <div class="radio-cards">
         <label><input type="radio" name="mode" value="free" ${sh.mode === 'free' ? 'checked' : ''}><span><strong>Free shipping on every order</strong></span></label>
         <label><input type="radio" name="mode" value="flat" ${sh.mode === 'flat' ? 'checked' : ''}><span><strong>Flat rate per order</strong></span></label>
@@ -460,6 +460,10 @@ function settings({ tab, s, pp }) {
         <label class="f"><span>Shipping rate</span><div class="money-input"><i>$</i><input class="input" name="flatRate" inputmode="decimal" value="${centsToInput(sh.flatRate)}"></div></label>
         <label class="f"><span>Free shipping on orders over (optional)</span><div class="money-input"><i>$</i><input class="input" name="freeOver" inputmode="decimal" value="${sh.freeOver ? centsToInput(sh.freeOver) : ''}"></div></label>
       </div>
+      <h2 style="margin-top:22px">Canada</h2>
+      <label class="check"><input type="checkbox" name="shipCA" value="1" ${(sh.countries || []).includes('CA') ? 'checked' : ''}> Let customers in Canada order</label>
+      <label class="f"><span>Canada shipping, per order</span><div class="money-input"><i>$</i><input class="input" name="rateCA" inputmode="decimal" value="${centsToInput((sh.countryRates && sh.countryRates.CA) || 0)}"></div></label>
+      <p class="muted small">Only the United States${(sh.countries || []).includes('CA') ? ' and Canada can' : ' can'} check out right now. No sales tax is added to Canadian orders.</p>
       <button class="btn primary">Save</button>
     </form>`;
   }
