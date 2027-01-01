@@ -33,10 +33,22 @@
   (function () {
     var savedState = form.elements.state.value;
     try { savedState = JSON.parse(localStorage.getItem('slfb_addr') || '{}').state || savedState; } catch (e) {}
-    if (!REGIONS[form.elements.country.value]) form.elements.country.value = 'US';
+    if (!REGIONS[form.elements.country.value] && form.elements.country.value !== 'OTHER') form.elements.country.value = 'US';
     setCountry(form.elements.country.value, savedState);
   })();
-  form.elements.country.addEventListener('change', function () { setCountry(form.elements.country.value, ''); form.elements.zip.classList.remove('invalid'); refresh(); });
+  // "Other country": point them to Contact us for a shipping quote instead of checking out
+  function otherCountry() {
+    var other = form.elements.country.value === 'OTHER';
+    document.getElementById('intl-note').hidden = !other;
+    form.querySelectorAll('.field, .field-row').forEach(function (el) { if (!el.querySelector('[name=country]') && !el.querySelector('[name=email]')) el.style.display = other ? 'none' : ''; });
+    document.querySelectorAll('#paypal-buttons, #mock-pay, #summary-totals').forEach(function (el) { el.style.display = other ? 'none' : ''; });
+    return other;
+  }
+  form.elements.country.addEventListener('change', function () {
+    if (otherCountry()) { showErr(''); return; }
+    setCountry(form.elements.country.value, ''); form.elements.zip.classList.remove('invalid'); refresh();
+  });
+  otherCountry();
 
   function data() {
     var d = {};

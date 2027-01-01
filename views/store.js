@@ -193,7 +193,7 @@ function cartPage(s) {
 
 function shipCountries(s) {
   const list = (s.shipping && Array.isArray(s.shipping.countries) && s.shipping.countries.length) ? s.shipping.countries : ['US'];
-  return list.map((c) => `<option value="${c}">${esc(COUNTRY_NAMES[c] || c)}</option>`).join('');
+  return list.map((c) => `<option value="${c}">${esc(COUNTRY_NAMES[c] || c)}</option>`).join('') + '<option value="OTHER">Other country</option>';
 }
 
 function stateOptions(sel) {
@@ -213,6 +213,7 @@ function checkoutPage(s, { clientId, configured, mock }) {
         <label class="field"><span>Email</span><input type="email" name="email" autocomplete="email" required></label>
         <h2 class="section-title">Shipping address</h2>
         <label class="field"><span>Country</span><select name="country" autocomplete="country" required>${shipCountries(s)}</select></label>
+        <div class="intl-note" id="intl-note" hidden><p><strong>Shipping outside the USA or Canada?</strong><br>Hit Contact us and we’ll send you a shipping quote.</p><a class="button" href="/contact">Contact us</a></div>
         <label class="field"><span>Full name</span><input name="name" autocomplete="name" required></label>
         <label class="field"><span>Address</span><input name="address1" autocomplete="address-line1" required></label>
         <label class="field"><span>Apartment, suite, etc. (optional)</span><input name="address2" autocomplete="address-line2"></label>

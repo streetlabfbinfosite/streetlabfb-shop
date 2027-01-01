@@ -273,3 +273,8 @@ body:not(.has-announcement) .wrapper { min-height: 100vh; }
   .slfb-chat-panel { position: fixed; left: 14px; right: 14px; bottom: 84px; width: auto; height: min(68vh, 500px); max-height: none; border-radius: 16px; }
 }
 .slfb-msg.admin .slfb-bubble a { color: var(--button-bg); text-decoration: underline; font-weight: 600; }
+
+/* checkout: other-country note */
+.intl-note { border: 1px solid #ddd; border-radius: 10px; padding: 16px; margin: 4px 0 18px; background: #f7f7f7; }
+.intl-note[hidden] { display: none; }
+.intl-note p { margin: 0 0 12px; line-height: 1.45; }
