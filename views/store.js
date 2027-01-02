@@ -128,6 +128,13 @@ function productsPage(s, products, search) {
   });
 }
 
+// Product page only: use the photo with dimension lines when there is one (public/variants/dims/).
+const DIMS_DIR = require('path').join(__dirname, '..', 'public', 'variants', 'dims');
+function dimsUrl(url) {
+  const m = /^\/static\/variants\/([\w.-]+\.webp)$/.exec(url || '');
+  return m && require('fs').existsSync(require('path').join(DIMS_DIR, m[1])) ? '/static/variants/dims/' + m[1] : url;
+}
+
 function productPage(s, p) {
   const soldOut = p.status === 'soldout' || p.variants.every((v) => v.stock !== null && v.stock <= 0);
   const coming = p.status === 'coming_soon';
@@ -140,7 +147,7 @@ function productPage(s, p) {
     </div>`).join('');
   const variants = p.variants.map((v) => ({ id: v.id, name: v.name, price: v.price ?? p.price, out: v.stock !== null && v.stock <= 0 }));
   const thumbs = p.images.length > 1
-    ? `<div class="product-thumbs">${p.images.map((src, i) => `<button type="button" class="product-thumb${i ? '' : ' active'}" data-src="${esc(src)}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>`
+    ? `<div class="product-thumbs">${p.images.map((src, i) => `<button type="button" class="product-thumb${i ? '' : ' active'}" data-src="${esc(dimsUrl(src))}"><img src="${esc(src)}" alt=""></button>`).join('')}</div>`
     : '';
   // Color photos: one small picture per option value that has its own photo.
   const optionImages = p.optionImages || {};
@@ -163,7 +170,7 @@ function productPage(s, p) {
     body: `
     <div class="product-container">
       <div class="product-images">
-        <div class="product-image-main">${mainImage ? `<img id="main-image" src="${esc(mainImage)}" alt="${esc(p.name)}">` : ''}</div>
+        <div class="product-image-main">${mainImage ? `<img id="main-image" src="${esc(dimsUrl(mainImage))}" alt="${esc(p.name)}">` : ''}</div>
         ${colorThumbs}
         ${thumbs}
       </div>
@@ -179,7 +186,7 @@ function productPage(s, p) {
         <div class="product-description">${p.description}</div>
       </div>
     </div>
-    <script>window.PRODUCT=${JSON.stringify({ id: p.id, name: p.name, groups: p.groups.length, groupNames: p.groups.map((g) => g.name), optionImages, mainImage, variants }).replace(/</g, '\\u003c')};</script>`
+    <script>window.PRODUCT=${JSON.stringify({ id: p.id, name: p.name, groups: p.groups.length, groupNames: p.groups.map((g) => g.name), optionImages: Object.fromEntries(Object.entries(optionImages).map(([g, vals]) => [g, Object.fromEntries(Object.entries(vals).map(([v, u]) => [v, dimsUrl(u)]))])), mainImage: dimsUrl(mainImage), variants }).replace(/</g, '\\u003c')};</script>`
   });
 }
 
